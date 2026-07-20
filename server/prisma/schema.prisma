@@ -1,0 +1,276 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id        String   @id @default(uuid())
+  name      String
+  code      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  departments Department[]
+  users       User[]
+
+  @@map("companies")
+}
+
+model Department {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  companyId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+  teams   Team[]
+  users   User[]
+
+  @@map("departments")
+}
+
+model Team {
+  id           String   @id @default(uuid())
+  name         String
+  departmentId String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department Department @relation(fields: [departmentId], references: [id])
+  users      User[]
+
+  @@map("teams")
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id String @id @default(uuid())
+
+  employeeId String @unique
+
+  firstName String
+  lastName  String
+
+  email    String @unique
+  password String
+
+  jobTitle String?
+
+  profileImage String?
+
+  isActive Boolean @default(true)
+
+  lastLogin DateTime?
+
+  failedAttempts Int @default(0)
+
+  companyId    String
+  departmentId String
+  teamId       String
+  roleId       String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  department Department @relation(fields: [departmentId], references: [id])
+  team       Team       @relation(fields: [teamId], references: [id])
+  role       Role       @relation(fields: [roleId], references: [id])
+
+  ticketsCreated  Ticket[] @relation("TicketRequester")
+  ticketsAssigned Ticket[] @relation("TicketAssignee")
+
+  comments TicketComment[]
+
+  notifications Notification[]
+
+  sessions UserSession[]
+
+  auditLogs AuditLog[]
+
+  @@map("users")
+}
+
+model TicketCategory {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  description String?
+
+  tickets Ticket[]
+
+  @@map("ticket_categories")
+}
+
+model TicketPriority {
+  id    String @id @default(uuid())
+  name  String @unique
+  level Int
+
+  tickets Ticket[]
+
+  @@map("ticket_priorities")
+}
+
+model TicketStatus {
+  id   String @id @default(uuid())
+  name String @unique
+
+  tickets Ticket[]
+
+  @@map("ticket_statuses")
+}
+
+model Ticket {
+  id String @id @default(uuid())
+
+  ticketNumber String @unique
+
+  title       String
+  description String
+
+  requesterId String
+  assigneeId  String?
+
+  categoryId String
+  priorityId String
+  statusId   String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  resolvedAt DateTime?
+
+  requester User @relation("TicketRequester", fields: [requesterId], references: [id])
+
+  assignee User? @relation("TicketAssignee", fields: [assigneeId], references: [id])
+
+  category TicketCategory @relation(fields: [categoryId], references: [id])
+
+  priority TicketPriority @relation(fields: [priorityId], references: [id])
+
+  status TicketStatus @relation(fields: [statusId], references: [id])
+
+  comments TicketComment[]
+
+  attachments TicketAttachment[]
+
+  history TicketHistory[]
+
+  @@map("tickets")
+}
+
+model TicketComment {
+  id String @id @default(uuid())
+
+  message String
+
+  ticketId String
+  userId   String
+
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id])
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("ticket_comments")
+}
+
+model TicketAttachment {
+  id String @id @default(uuid())
+
+  filename String
+  filepath String
+
+  ticketId String
+
+  uploadedAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id])
+
+  @@map("ticket_attachments")
+}
+
+model TicketHistory {
+  id String @id @default(uuid())
+
+  action String
+
+  description String?
+
+  ticketId String
+
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id])
+
+  @@map("ticket_history")
+}
+
+model Notification {
+  id String @id @default(uuid())
+
+  title   String
+  message String
+
+  isRead Boolean @default(false)
+
+  userId String
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
+
+model UserSession {
+  id String @id @default(uuid())
+
+  token String
+
+  userId String
+
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("user_sessions")
+}
+
+model AuditLog {
+  id String @id @default(uuid())
+
+  action String
+
+  entity String
+
+  entityId String
+
+  userId String
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
+}
